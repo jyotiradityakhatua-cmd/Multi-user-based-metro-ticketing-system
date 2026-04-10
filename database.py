@@ -9,7 +9,8 @@ def create_tables():
     cursor = conn.cursor()
 
     cursor.execute('''CREATE TABLE IF NOT EXISTS users (
-                        id INTEGER PRIMARY KEY ,
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name TEXT,
                         balance INTEGER NOT NULL
                     )''')
 
@@ -26,6 +27,15 @@ def create_tables():
                         max_km REAL NOT NULL,
                         price INTEGER NOT NULL
                     )''')
+
+    cursor.execute(""" CREATE TABLE IF NOT EXISTS tickets (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER,
+                        source TEXT,
+                        destination TEXT,
+                        distance REAL,
+                        fare INTEGER,
+                        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)""")
 
 
     conn.commit()

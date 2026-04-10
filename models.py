@@ -1,29 +1,46 @@
 from database import get_connection
 from config import DEFAULT_BALANCE
 
-def create_user():
+def create_user(name):
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM users WHERE id = 1")
-    if not cursor.fetchone():
-        cursor.execute("INSERT INTO users (id, balance) VALUES (?, ?)", (1, DEFAULT_BALANCE))
-        conn.commit()
+
+    cursor.execute(
+        "INSERT INTO users (name,balance) VALUES (?,?)",
+        (name,DEFAULT_BALANCE)
+    )
+    
+    conn.commit()
+    user_id = cursor.lastrowid
     conn.close()
 
+    return user_id
 
-def get_balance():
+
+def get_user(user_id):
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT balance FROM users WHERE id = 1")
-    balance = cursor.fetchone()[0]
+    cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+    user= cursor.fetchone()
 
     conn.close()
-    return balance
+    return user 
 
-def update_balance(balance):
+
+def get_balance(user_id):
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("UPDATE users SET balance = ? WHERE id = 1", (balance,))
+    cursor.execute("SELECT balance FROM users WHERE id = ?",(user_id,))
+    result = cursor.fetchone()
+
+
+    conn.close()
+    return result[0] if result else None
+
+def update_balance(user_id, new_balance):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE users SET balance = ? WHERE id = ?", (new_balance,user_id,))
     conn.commit()
     conn.close()
 
@@ -106,5 +123,41 @@ def get_fare(distance):
 
     return result[0] if result else None
 
+def recharge_balance(user_id, amount):
+    balance = get_balance(user_id)
 
+    if balance is None:
+        return "User not fund"
+
+    new_balance = balance + amount
+    update_balance(user_id, new_balance)
     
+    return f"Recharge successful , New Balance : ₹{new_balance}"
+    
+def add_ticket(user_id, source, destination, distance, fare):
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        INSERT INTO tickets (user_id, source, destination, distance, fare)
+        VALUES (?, ?, ?, ?, ?)
+    """, (user_id, source, destination, distance, fare))
+
+    conn.commit()
+    conn.close()
+
+def get_ticket_history(user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(""" 
+        SELECT source, destination, fare, timestamp 
+        FROM tickets
+        WHERE user_id = ?
+        ORDER BY timestamp DESC
+    """, (user_id,))
+
+    tickets = cursor.fetchall()
+    conn.close()
+
+    return tickets
